@@ -17,7 +17,7 @@ Du brauchst ein kostenloses Google-Konto und etwa 10 Minuten. Lieber von einer K
 7. Oben rechts **Bereitstellen**, dann **Neue Bereitstellung**.
 8. Auf das Zahnrad neben „Typ auswählen“ klicken und **Web-App** wählen. Einstellen:
    - Ausführen als: **Ich**
-   - Zugriff: **Nur ich**
+   - Zugriffsberechtigte: **Nur ich selbst**
 9. Auf **Bereitstellen** klicken und die Adresse der Web-App kopieren. Sie endet auf `/exec`.
 
 Öffne die Adresse. Oben muss **„In deinem Google gespeichert“** stehen. Fertig.

@@ -8,7 +8,7 @@ Alles Nötige steht hier. Du musst nichts programmieren.
 
 1. **Code unverändert übernehmen.** Baue nichts nach, kürze nichts und schreibe nichts aus dem Gedächtnis. Wenn du eine Datei nicht vollständig übertragen kannst, lass die Person sie selbst kopieren.
 2. **Keine Zugangsdaten.** Frage nie nach Passwörtern oder Codes. Anmelden muss sich die Person selbst.
-3. **Privat bleibt privat.** Der Zugriff auf die Web-App steht auf „Nur ich“. Ändere das nicht.
+3. **Privat bleibt privat.** Bei „Zugriffsberechtigte“ steht „Nur ich selbst“. Ändere das nicht.
 4. **Nichts löschen.** Lösche oder überschreibe keine vorhandenen Projekte und Daten. Vor einem Update zuerst ein JSON-Backup herunterladen lassen.
 5. **Ehrlich berichten.** Sag nur, dass etwas eingerichtet ist, wenn du oder die Person es geprüft hat.
 6. Führst du die Person, dann in einfachen Worten und immer nur ein Schritt auf einmal.
@@ -51,7 +51,7 @@ Führe die Person durch die [INSTALLATION-GOOGLE.md](https://raw.githubuserconte
 1. Lass die Person sich selbst bei Google anmelden.
 2. Folge derselben INSTALLATION-GOOGLE.md.
 3. Vergleiche nach dem Einfügen Anfang, Ende und Länge der Dateien mit der Quelle. `Index.html` beginnt mit `<!doctype html>` und endet mit `</html>`.
-4. Vor dem Klick auf „Bereitstellen“ prüfen: Ausführen als „Ich“, Zugriff „Nur ich“.
+4. Vor dem Klick auf „Bereitstellen“ prüfen: „Ausführen als: Ich“ und „Zugriffsberechtigte: Nur ich selbst“.
 
 ### B3: Du kannst Befehle auf dem Rechner der Person ausführen
 
