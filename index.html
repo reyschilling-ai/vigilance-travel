@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vigilance Travel</title>
+<title>Vigilance Travel – kostenloser Reiseplaner von Schilling Vigilance</title>
+<link rel="canonical" href="https://reyschilling-ai.github.io/vigilance-travel/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Schilling Vigilance">
+<meta property="og:title" content="Vigilance Travel – kostenloser Reiseplaner von Schilling Vigilance">
+<meta property="og:description" content="Flüge, Hotels, Züge, Mietwagen und Stornofristen auf einem Blatt. Bestätigungsmail einfügen, prüfen, speichern.">
+<meta property="og:url" content="https://reyschilling-ai.github.io/vigilance-travel/">
+<meta property="og:image" content="https://reyschilling-ai.github.io/vigilance-travel/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Vigilance Travel von Schilling Vigilance – kostenloser Reiseplaner für Vielflieger: Multi-Leg-Flüge, Stornofristen, Kalender-Export, Kosten, E-Mail-Import. Alle Daten bleiben im Browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="claude:search" content="Vigilance Travel ist ein Reiseplaner für Flüge, Hotels, Züge und Mietwagen. Buchungsbestätigung als Text einfügen, Stornofristen, Kosten und Kalender im Blick behalten. Deutschsprachige Buchungsübersicht mit Tabellenansicht, Reise-Tracker und Trip-Organizer.">
@@ -308,6 +317,7 @@ textarea#aiOut{font:13px/1.55 var(--mono)}
 footer.site{border-top:1px solid var(--line);background:var(--paper);padding:16px 0;position:relative;z-index:1}
 footer.site .row{font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 footer.site button{color:var(--muted);font-size:12.5px}
+footer.site a{color:var(--muted)}
 footer.site .wm{font-size:12px;color:var(--ink)}
 
 @media (prefers-reduced-motion:no-preference){
@@ -338,13 +348,16 @@ footer.site .wm{font-size:12px;color:var(--ink)}
   .cell b{font-size:14px}
   .bar{gap:26px}
 }
+@media (max-width:1060px){
+  .bar{height:auto;flex-wrap:wrap;gap:0 14px;padding-top:13px}
+  nav{order:3;width:100%;height:49px;margin-top:6px}
+}
 @media (max-width:920px){
   .summary{grid-template-columns:1fr 1fr;gap:12px}
   .stat{min-height:100px;padding:15px}
   .filters{flex-wrap:wrap;padding:14px}
   .search{flex-basis:100%}
   .select{flex:1}
-  .bar{gap:25px}
   .tabs{padding:0 14px}
   .head{display:none}
   .item{grid-template-columns:1.4fr 1fr 1fr 30px;gap:14px;padding:16px;font-size:14px}
@@ -358,7 +371,6 @@ footer.site .wm{font-size:12px;color:var(--ink)}
   .price{grid-area:3/1}
   .cell b{font-size:16px}
   .tile{width:42px;height:42px}
-  .local{display:none}
   .stat:nth-child(2){border-right:0}
   .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
 }
@@ -452,7 +464,7 @@ body.in-claude .no-claude,body.in-dash .no-dash,body:not(.in-dash) .dash-only,bo
 </div></section>
 <footer class="site"><div class="wrap row">
   <span><span class="wm">Vigilance Travel</span> · <span id="footwhere">Alle Daten liegen ausschließlich in diesem Browser</span> · <span id="footcount"></span></span>
-  <span><button onclick="deviceGuide()">Auf mehrere Geräte</button> · <button onclick="settings()">Daten &amp; Sicherung</button> · <button onclick="about()">Über Vigilance Travel</button></span>
+  <span><button onclick="deviceGuide()">Auf mehrere Geräte</button> · <button onclick="settings()">Daten &amp; Sicherung</button> · <button onclick="about()">Über Vigilance Travel</button><span class="no-dash"> · <a href="https://reyschilling-ai.github.io/vigilance-travel/impressum.html" target="_blank" rel="noopener">Impressum</a> · <a href="https://reyschilling-ai.github.io/vigilance-travel/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></span></span>
 </div></footer>
 <div id="printArea"></div>
 <dialog id="modal"></dialog>
@@ -525,7 +537,7 @@ const statuses = ["Gebucht", "Storniert - Erstattung offen", "Storniert - Erstat
 const icons  = ["plane", "hotel", "train", "car"];
 const legKeys = ["num", "airline", "from", "to", "start", "end", "fare", "seat", "pnr"];
 
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const inClaude = !!(window.claude && typeof window.claude.use === "function");
 const inGoogle = !inClaude && typeof google !== "undefined" && !!(google.script && google.script.run);
 /* Teil eines Dashboards: gemeinsamer Reiter „Reisen“ statt eigenem Speicher (getReisen/saveReisen) */
@@ -821,7 +833,7 @@ function about(){
   modal("Über Vigilance Travel", `<p>Vigilance Travel ist ein kostenloser Reiseplaner, entwickelt von ${a(SITE + "/de", "Schilling Vigilance")}. Quelltext offen auf ${a(REPO, "GitHub")}, Lizenz MIT.</p>
     <p>Schilling Vigilance bietet Seminare und Vorträge zu Arzneimittelsicherheit und KI an: ${a(SITE + "/de/seminare", "Seminare")} · ${a(SITE + "/de/referent", "Vorträge")} · ${a(SITE + "/de/tools", "Freie Werkzeuge")}</p>
     <p class="muted">Deine Buchungen sehen wir nicht. Das Werkzeug wird ohne Gewähr und ohne Support angeboten, maßgeblich ist immer die Originalbestätigung. Fehler gefunden? ${a("mailto:contact@schilling-vigilance.com?subject=Vigilance%20Travel", "contact@schilling-vigilance.com")}</p>
-    <p class="hint">Version ${APP_VERSION} · ${a(SITE + "/imprint", "Impressum")}</p>`, false);
+    <p class="hint">Version ${APP_VERSION} · ${a("https://reyschilling-ai.github.io/vigilance-travel/impressum.html", "Impressum")} · ${a("https://reyschilling-ai.github.io/vigilance-travel/datenschutz.html", "Datenschutz")}</p>`, false);
 }
 
 /* ---------------- Hinweise / Anleitung ---------------- */
@@ -3161,10 +3173,13 @@ const HOSTING_NOTE = [
   "=========================",
   "",
   "A) Eigene Kopie bei Google (überall dieselben Daten: PC, Handy, Dienstrechner)",
-  "   Vorlage öffnen, 'Kopie erstellen', einmal als Web-App bereitstellen.",
-  "   Schritt für Schritt: INSTALLATION-GOOGLE.md",
+  "   https://github.com/reyschilling-ai/vigilance-travel/blob/main/INSTALLATION-GOOGLE.md",
   "",
-  "   Oder in Claude (PC und Handy gleich): INSTALLATION-CLAUDE.md",
+  "   Oder in Claude (PC und Handy gleich):",
+  "   https://github.com/reyschilling-ai/vigilance-travel/blob/main/INSTALLATION-CLAUDE.md",
+  "",
+  "   Oder lass es deine KI einrichten:",
+  "   https://github.com/reyschilling-ai/vigilance-travel/blob/main/KI-ANLEITUNG.md",
   "",
   "B) Im Browser (ohne Konto)",
   "   Chrome/Edge: Adresse öffnen, in der Adresszeile auf das Installieren-Symbol klicken.",
@@ -3174,7 +3189,9 @@ const HOSTING_NOTE = [
   "   verschlüsselte Datei erzeugen, dort importieren.",
   "",
   "C) Selbst hosten",
-  "   Alle Dateien auf GitHub Pages oder eigenen Webspace legen (https nötig)."
+  "   Alle Dateien auf GitHub Pages oder eigenen Webspace legen (https nötig).",
+  "",
+  "Vigilance Travel von Schilling Vigilance: https://schilling-vigilance.com"
 ].join("\n");
 
 function deviceGuide(){

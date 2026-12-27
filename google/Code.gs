@@ -1,5 +1,6 @@
-/* Vigilance Travel – Speicher im eigenen Google-Konto.
-   Nutzt nur den internen Speicher dieses Skripts: kein Zugriff auf Gmail, Drive oder Kalender. */
+/* Vigilance Travel – kostenloser Reiseplaner von Schilling Vigilance (https://schilling-vigilance.com)
+   Speicher im eigenen Google-Konto. Nutzt nur den internen Speicher dieses Skripts:
+   kein Zugriff auf Gmail, Drive oder Kalender. Lizenz: MIT */
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')

@@ -1,10 +1,12 @@
 # Vigilance Travel in deinem Claude installieren
 
+*Ein kostenloses Werkzeug von [Schilling Vigilance](https://schilling-vigilance.com/de)*
+
 Danach hast du Vigilance Travel am PC und am Handy, immer auf demselben Stand. Du brauchst nur ein Claude-Konto.
 
 ## So geht es
 
-1. Lade die Datei `index.html` aus diesem Projekt herunter.
+1. Öffne [index.html](https://github.com/reyschilling-ai/vigilance-travel/blob/main/index.html) und lade die Datei über das Download-Symbol rechts oben herunter.
 2. Öffne einen neuen Chat in Claude (claude.ai oder App) und hänge die Datei an.
 3. Kopiere diesen Text dazu und schicke ihn ab:
 
