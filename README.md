@@ -2,7 +2,7 @@
 
 ### Der kostenlose Reiseplaner von [Schilling Vigilance](https://schilling-vigilance.com/de)
 
-Flüge, Hotels, Züge, Mietwagen und Stornofristen auf einem Blatt. Bestätigungsmail einfügen, prüfen, speichern.
+Flüge, Hotels, Züge, Mietwagen, Parkplätze und Stornofristen auf einem Blatt. Bestätigungsmail einfügen, prüfen, speichern.
 
 **[▶ Sofort im Browser benutzen](https://reyschilling-ai.github.io/vigilance-travel/)** (ohne Konto, ohne Installation)
 
@@ -50,7 +50,7 @@ Zum Üben gibt es in der Anleitung (Fragezeichen) und in den Einstellungen Beisp
 
 **Als App aufs Handy:** Seite öffnen, dann auf dem iPhone in Safari „Teilen“ und „Zum Home-Bildschirm“, auf Android in Chrome im Menü „App installieren“.
 
-**Automatisch erkannte Mails:** Expedia, Hotels.com, CHECK24 (Hotel und Mietwagen), Radisson, Hilton, Lufthansa, Eurowings, KLM / Air France, American Express Travel. Ändert ein Anbieter seine Mails, hilft der Weg über die KI.
+**Automatisch erkannte Mails:** Expedia, Hotels.com, CHECK24 (Hotel und Mietwagen), Radisson, Hilton, Lufthansa, Eurowings, KLM / Air France, American Express Travel, Parkplatz am Flughafen Stuttgart. Ändert ein Anbieter seine Mails, hilft der Weg über die KI.
 
 ## Was mit deinen Daten passiert
 

@@ -151,14 +151,14 @@ Hat die Person Bestätigungsmails oder eine Liste, kannst du daraus eine Datei `
 }
 ```
 
-- `type`: `Flug`, `Hotel`, `Zug` oder `Mietwagen`
+- `type`: `Flug`, `Hotel`, `Zug`, `Mietwagen` oder `Parkplatz`
 - `status`: `Gebucht`, `Storniert - Erstattung offen`, `Storniert - Erstattet` oder `Abgeschlossen`
 - `timing`: `Vorgezahlt` oder `Zahlung vor Ort`
 - `id`: eindeutig, nur Buchstaben ohne Umlaute, Ziffern, `-` und `_`
 - `trip`: Kennung einer Reise aus `trips` oder `""`
 - Zeiten sind Ortszeiten im Format `JJJJ-MM-TTThh:mm`, das Ende liegt nach dem Beginn. `deadline` ist der letzte Tag der kostenlosen Stornierung (`JJJJ-MM-TT`) oder `""`.
 - `legs` nur bei Flug und Zug, jede Teilstrecke einzeln, Hin- und Rückweg in einer Buchung. Flughäfen als dreistelliger Code.
-- `from` ist bei Hotels der Name und bei Mietwagen der Vermieter, `to` die Adresse oder der Rückgabeort.
+- `from` ist bei Hotels der Name und bei Mietwagen der Vermieter, `to` die Adresse oder der Rückgabeort. Beim Parkplatz ist `from` das Parkhaus (z. B. `P0`), `to` der Ort, `start` die Einfahrt und `end` die Ausfahrt.
 - `price` ist eine Zahl mit Punkt. Unbekannte Preise mit `0` eintragen und die Person darauf hinweisen.
 - Kartennummern nie übernehmen, höchstens die letzten vier Ziffern.
 

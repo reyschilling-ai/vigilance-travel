@@ -246,7 +246,7 @@ button.stat:hover strong{color:var(--accent)}
 .stat span{font-family:var(--mono)}
 .leg h4{margin:0;color:var(--ink)}
 .tile{color:var(--accent);background:var(--tint)}
-.Hotel,.Mietwagen{color:var(--warm);background:var(--tint)}
+.Hotel,.Mietwagen,.Parkplatz{color:var(--warm);background:var(--tint)}
 .Zug{color:var(--accent);background:var(--tint)}
 .old .assign,.old .cell,.old .period,.old .price{opacity:.62}
 .legline{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45}
@@ -501,6 +501,7 @@ const paths = {
   sort:"M8 20V4L4 8m4-4 4 4m4-4v16l4-4m-4 4-4-4",
   hotel:"M2 20V5m0 12h20v3m0-3v-5q0-3-3-3h-8v8M2 14h9M8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   car:"M5 17H3v-5l2-6h14l2 6v5h-2M7 17h10M3 12h18M7 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+  parking:"M4 3h16v18H4zM9 17V7h4a3 3 0 0 1 0 6H9",
   train:"M8 3h8q4 0 4 4v8q0 4-4 4H8q-4 0-4-4V7q0-4 4-4M4 12h16M4 7h16M12 7v5M8 15h.2m7.6 0h.2M8 19l-3 3m11-3 3 3",
   arrow:"M3 12h18m-6-6 6 6-6 6",
   cal:"M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M12 13v5m-2-2 2 2 2-2",
@@ -531,13 +532,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 /* ---------------- Datenmodell ---------------- */
-const types  = ["Flug", "Hotel", "Zug", "Mietwagen"];
-const stay   = t => t === "Hotel" || t === "Mietwagen";
+const types  = ["Flug", "Hotel", "Zug", "Mietwagen", "Parkplatz"];
+const byDay  = t => t === "Mietwagen" || t === "Parkplatz";
+const stay   = t => t === "Hotel" || byDay(t);
 const statuses = ["Gebucht", "Storniert - Erstattung offen", "Storniert - Erstattet", "Abgeschlossen"];
-const icons  = ["plane", "hotel", "train", "car"];
+const icons  = ["plane", "hotel", "train", "car", "parking"];
 const legKeys = ["num", "airline", "from", "to", "start", "end", "fare", "seat", "pnr"];
 
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.5.0";
 const inClaude = !!(window.claude && typeof window.claude.use === "function");
 const inGoogle = !inClaude && typeof google !== "undefined" && !!(google.script && google.script.run);
 /* Teil eines Dashboards: gemeinsamer Reiter „Reisen“ statt eigenem Speicher (getReisen/saveReisen) */
@@ -804,7 +806,7 @@ const nights = b => Math.round((Date.parse(b.end.slice(0, 10)) - Date.parse(b.st
 const money = (v, cur) => Number(v).toLocaleString("de-DE", {style:"currency", currency:cur});
 const date = s => new Date(s.slice(0, 10) + "T12:00").toLocaleDateString("de-DE", {day:"2-digit", month:"short", year:"numeric"});
 const time = s => s.slice(11, 16);
-const title = b => b.type === "Mietwagen" ? "Mietwagen " + b.from
+const title = b => byDay(b.type) ? b.type + " " + b.from
   : b.type === "Hotel" ? b.from
   : b.from + (round(b) ? " ⇄ " : " → ") + b.to;
 
@@ -876,7 +878,7 @@ const helpHtml = () => `<div class="help intro">
   <details class="imore">
     <summary>Alle Funktionen &amp; Hinweise</summary>
     <ul>
-    <li><b>Buchung hinzufügen:</b> Oben rechts „+ Buchung“. Typ (Flug, Hotel, Zug, Mietwagen), Zeitraum, Preis – Zeiten immer als <b>Ortszeit</b>, so wie sie in der Bestätigung stehen.</li>
+    <li><b>Buchung hinzufügen:</b> Oben rechts „+ Buchung“. Typ (Flug, Hotel, Zug, Mietwagen, Parkplatz), Zeitraum, Preis – Zeiten immer als <b>Ortszeit</b>, so wie sie in der Bestätigung stehen.</li>
     <li><b>Mehrere Strecken:</b> Umstiege und Rückflug gehören in <b>eine</b> Buchung – im Formular über „Weitere Strecke“ oder „Rückflug hinzufügen“. Zu kurze Umstiege (&lt; 45 Min.), überlange Reisen und falsche Jahre werden rot gemeldet.</li>
     <li><b>Aus E-Mail:</b> Bestätigungstext (auch HTML-Quelltext) einfügen. Erst versucht der schnelle lokale Parser; ${inClaude ? "klappt er nicht, liest dein Claude die Mail per Klick. Den KI-Prompt zum Kopieren gibt es weiterhin." : "klappt er nicht, kopierst du den fertigen KI-Prompt in ChatGPT, Claude oder Gemini – ganz ohne eigenen Key."}</li>
     <li><b>Stornofristen:</b> „Stornierbar bis“ setzen. Im Tab <b>Noch stornierbar</b> genügt ein Klick auf <b>Erinnerung</b> – du bekommst eine .ics-Erinnerung 24 Stunden vor Fristende.</li>
@@ -1129,13 +1131,13 @@ function row(b){
   return `<div class="item grid ${wasPast && !warns.length ? "old" : ""}">
     <button class="cell" onclick="edit('${id}')" title="Buchung bearbeiten">
       <span class="tile ${b.type}">${I(icons[types.indexOf(b.type)])}</span>
-      <span><b title="${esc(title(b))}"><span class="nm">${esc(b.type === "Mietwagen" ? title(b) : b.from)}</span>${isStay ? "" : (round(b) ? "⇄ " : I("arrow")) + esc(b.to)}${b.notes ? `<span class="note" title="${esc(b.notes)}">${I("note")}</span>` : ""}</b>
+      <span><b title="${esc(title(b))}"><span class="nm">${esc(byDay(b.type) ? title(b) : b.from)}</span>${isStay ? "" : (round(b) ? "⇄ " : I("arrow")) + esc(b.to)}${b.notes ? `<span class="note" title="${esc(b.notes)}">${I("note")}</span>` : ""}</b>
       ${!isStay && b.legs.length > 1 ? dirs(b).map(g => `<span class="legline"><b>${esc([g[0].from, ...g.map(l => l.to)].join(" → "))}</b><br>${date(g[0].start).slice(0, -5)}, ${time(g[0].start)} – ${time(g[g.length - 1].end)} · ${esc(g.map(l => l.num).filter(Boolean).join(", "))}</span>`).join("")
         : `<span class="sub">${esc(isStay ? b.to : [(b.type === "Flug" ? b.airline : b.provider), b.num].filter(Boolean).join(" · "))}</span>`}
       ${warns.map(w => `<span class="warnline">${I("help")}<span>${esc(w)}</span></span>`).join("")}</span>
     </button>
     <label class="assign ${b.trip ? "" : "muted"}">${esc(tripName(b.trip))}${I("down")}<select aria-label="Reise zuordnen" onchange="assign('${id}',this.value)">${options(tripOpts(), b.trip)}</select></label>
-    <div class="period">${date(b.start)}<span class="sub">${sameDay ? time(b.start) + " – " + time(b.end) : "bis " + date(b.end)}</span>${isStay && nights(b) > 0 ? `<span class="sub">${b.type === "Mietwagen" ? Math.ceil(gap(b.start, b.end) / 1440) + " Tage" : nights(b) + (nights(b) === 1 ? " Nacht" : " Nächte")} · ab ${time(b.start)} Uhr</span>` : ""}</div>
+    <div class="period">${date(b.start)}<span class="sub">${sameDay ? time(b.start) + " – " + time(b.end) : "bis " + date(b.end)}</span>${isStay && nights(b) > 0 ? `<span class="sub">${byDay(b.type) ? Math.ceil(gap(b.start, b.end) / 1440) + " Tage" : nights(b) + (nights(b) === 1 ? " Nacht" : " Nächte")} · ab ${time(b.start)} Uhr</span>` : ""}</div>
     <div class="status">
       <span title="${esc(b.status)}" class="pill s${badge}">${badgeNames[badge]}</span>
       ${can ? `<span class="deadline ${soon ? "" : "calm"}">${I("clock")} Storno bis ${esc(deadlineText)}</span>
@@ -1277,13 +1279,16 @@ function edit(id = "", duplicate = false, trip = "", overrides = null){
 function specific(){
   const must = 'required pattern=".*\\S.*"';
   if (stay(draft.type)) {
-    const car = draft.type === "Mietwagen";
+    const label = {
+      Mietwagen:["Vermieter", "Abholort", "Abholung", "Rückgabe", "Fahrzeug"],
+      Parkplatz:["Parkplatz / Parkhaus", "Ort / Adresse", "Einfahrt", "Ausfahrt", "Tarif"]
+    }[draft.type] || ["Hotelname", "Stadt / Adresse", "Check-in", "Check-out", "Zimmertyp / Rate"];
     $("specific").innerHTML =
-      input("from", car ? "Vermieter" : "Hotelname", "text", must)
-      + input("to", car ? "Abholort" : "Stadt / Adresse", "text", must)
-      + input("start", car ? "Abholung" : "Check-in", "datetime-local", "required")
-      + input("end", car ? "Rückgabe" : "Check-out", "datetime-local", "required")
-      + input("fare", car ? "Fahrzeug" : "Zimmertyp / Rate", "text", "", "wide");
+      input("from", label[0], "text", must)
+      + input("to", label[1], "text", must)
+      + input("start", label[2], "datetime-local", "required")
+      + input("end", label[3], "datetime-local", "required")
+      + input("fare", label[4], "text", "", "wide");
     let lastStart = draft.start;
     $("f-start").addEventListener("change", () => {
       const now = $("f-start").value, end = $("f-end").value;
@@ -1388,7 +1393,7 @@ async function submitBooking(ev){
   ev.preventDefault();
   const b = Object.fromEntries(new FormData(ev.target));
   if (stay(b.type)) {
-    if (b.end <= b.start) return void say(b.type === "Hotel" ? "Der Check-out muss nach dem Check-in liegen." : "Die Rückgabe muss nach der Abholung liegen.");
+    if (b.end <= b.start) return void say(b.type === "Hotel" ? "Der Check-out muss nach dem Check-in liegen." : b.type === "Parkplatz" ? "Die Ausfahrt muss nach der Einfahrt liegen." : "Die Rückgabe muss nach der Abholung liegen.");
   } else {
     const isFlight = b.type === "Flug";
     b.legs = readLegs().map(l => Object.fromEntries(legKeys.map(k =>
@@ -1551,6 +1556,22 @@ const mails = [
       notes:[t(/(?:Erwachsene|Adults):\s+(\d+)/) + " Erw., " + (t(/(?:Kinder|Children) ?:\s+(\d+)/) || 0) + " Kinder",
         t(/(?:Speiseplan|Meal Plan):\s+([^\n]+)/).replace(/^Ü?eb/, "Üb").replace(/^Ueb/, "Üb"),
         (sum.match(/\+[\d ()]+$/) || [""])[0] && "Tel. " + (sum.match(/\+[\d ()]+$/) || [""])[0]].join("\n")};
+  },
+  /* Parkplatz am Flughafen Stuttgart */
+  function(e, t){
+    if (!/Stuttgart Airport|Flughafen Stuttgart/i.test(e) || !/Parkfläche:/.test(e)) return;
+    const when = word => {
+      const m = e.match(new RegExp(word + ":\\s+(\\d\\d)\\.(\\d\\d)\\.(\\d{4}) um (\\d\\d:\\d\\d)"));
+      return m ? m[3] + "-" + m[2] + "-" + m[1] + "T" + m[4] : "";
+    };
+    const start = when("Einfahrt"), end = when("Ausfahrt"), price = e.match(/Gesamtbetrag:\s+([\d.]+,\d\d) ?€/);
+    if (!start || !end || !price) return;
+    const hours = +t(/bis (\d+) Stunden vor der gebuchten Einfahrt/), until = hours ? addMin(start, -60 * hours) : "";
+    return {type:"Parkplatz", from:t(/Parkfläche:\s+([^\n]+)/), to:"Flughafen Stuttgart", start, end, fare:"",
+      pnr:t(/Buchungsnummer:\s+(\w+)/), provider:"Flughafen Stuttgart", price:num(price[1]), currency:"EUR", timing:"Vorgezahlt",
+      deadline:until ? early(until.slice(0, 10), until.slice(11)) : "",
+      notes:[until && "Änderung oder Storno bis " + until.slice(8, 10) + "." + until.slice(5, 7) + "." + until.slice(0, 4) + ", " + until.slice(11) + " Uhr",
+        /QR-Code/.test(e) && "Schranke mit dem QR-Code aus der Mail öffnen, bei der Einfahrt kein Ticket ziehen"].filter(Boolean).join("\n")};
   },
   /* CHECK24 Mietwagen */
   function(e, t){
@@ -1853,7 +1874,7 @@ function mailBox(){
         <button class="btn xs web-only" onclick="settings()">KI-Zugang (optional)</button>
       </div>
     </div>
-    <p class="hint">Lokal erkannt: Expedia, Hotels.com, CHECK24 (Hotel + Mietwagen), Radisson, Hilton, Lufthansa Group, Eurowings, KLM / Air France, American Express Travel – auch Flugänderungen und Stornos. Markdown-Blöcke in der KI-Antwort stören nicht. <span class="kbd">Strg+Enter</span> übernimmt.</p>
+    <p class="hint">Lokal erkannt: Expedia, Hotels.com, CHECK24 (Hotel + Mietwagen), Radisson, Hilton, Lufthansa Group, Eurowings, KLM / Air France, American Express Travel, Parkplatz am Flughafen Stuttgart – auch Flugänderungen und Stornos. Markdown-Blöcke in der KI-Antwort stören nicht. <span class="kbd">Strg+Enter</span> übernimmt.</p>
     <p id="mailMsg" class="notice" role="alert" hidden></p>`, false);
 
   const box = $("mailText"), out = $("aiOut");
@@ -1907,9 +1928,9 @@ const AI_PROMPT = [
   "",
   "Schema (Einzelbuchung):",
   "{",
-  '  "type": "Flug" | "Hotel" | "Zug" | "Mietwagen",',
-  '  "from": "Abflughafen/-bahnhof, Hotelname oder Vermieter",',
-  '  "to": "Zielflughafen/-bahnhof, Adresse oder Rückgabeort",',
+  '  "type": "Flug" | "Hotel" | "Zug" | "Mietwagen" | "Parkplatz",',
+  '  "from": "Abflughafen/-bahnhof, Hotelname, Vermieter oder Parkplatz",',
+  '  "to": "Zielflughafen/-bahnhof, Adresse, Rückgabeort oder Ort des Parkplatzes",',
   '  "start": "YYYY-MM-DDTHH:MM",',
   '  "end": "YYYY-MM-DDTHH:MM",',
   '  "pnr": "Buchungscode / Reservation Number",',
@@ -1931,7 +1952,7 @@ const AI_PROMPT = [
   "}",
   "",
   "Regeln:",
-  "1. Flug/Zug: jede Teilstrecke als eigenes Objekt in legs, Hin- und Rückflug inklusive. Hotel/Mietwagen: Feld legs weglassen.",
+  "1. Flug/Zug: jede Teilstrecke als eigenes Objekt in legs, Hin- und Rückflug inklusive. Hotel/Mietwagen/Parkplatz: Feld legs weglassen. Beim Parkplatz ist start die Einfahrt und end die Ausfahrt.",
   "2. from/to der Buchung = erster Abflugort bzw. letzter Ankunftsort aus legs.",
   "3. Flughäfen als 3-stelligen IATA-Code (FRA, BKK, VNO); Bahnhöfe und Hotels als Klartext.",
   "4. Alle Zeiten sind Ortszeiten der jeweiligen Station, ohne Zeitzone und ohne Sekunden, Format YYYY-MM-DDTHH:MM.",
@@ -1990,11 +2011,12 @@ function extractJSON(text){
   return null;
 }
 
-const AI_TYPES = {Flug:"Flug", Hotel:"Hotel", Zug:"Zug", Mietwagen:"Mietwagen"};
+const AI_TYPES = {Flug:"Flug", Hotel:"Hotel", Zug:"Zug", Mietwagen:"Mietwagen", Parkplatz:"Parkplatz"};
 function pickType(raw){
   const v = String(raw || "").trim();
   const exact = Object.entries(AI_TYPES).find(([k]) => k.toLowerCase() === v.toLowerCase());
   if (exact) return exact[0];
+  if (/parkplatz|parkhaus|parken|parking|car ?park/i.test(v)) return "Parkplatz";
   if (/hotel|unterkunft|room|resort|apartment|zimme|stay|riyad|inn\b/i.test(v)) return "Hotel";
   if (/mietwagen|car|rental|vehicle|auto/i.test(v)) return "Mietwagen";
   if (/zug|bahn|train|rail|ic\b|ice\b|regio|öbb|sncf|trenord/i.test(v)) return "Zug";
@@ -2255,7 +2277,7 @@ function zoneAt(b){
 const parts = b => stay(b.type) ? [b] : (b.legs || []).map((l, i) => ({...b, ...l, pnr:l.pnr || b.pnr, part:i}));
 function eventData(part){
   const isStay = stay(part.type);
-  const at = isStay ? zoneAt(part) : "";
+  const at = isStay && part.type !== "Parkplatz" ? zoneAt(part) : ""; /* geparkt wird am Startort */
   const fromZone = isStay ? at : zones[part.from];
   const toZone = isStay ? at : zones[part.to];
   return {
