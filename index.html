@@ -266,6 +266,25 @@ a.btn:hover{border-color:var(--accent)}
 .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cell b svg{margin-top:3px}
 
+/* ---- Statuspunkte (nur im Dashboard) ---- */
+#top .row>.sen{margin-left:auto}
+#top .row>.sen+.actions{margin-left:0}
+.sen{display:block;text-align:left;white-space:normal;border:1px solid var(--line);border-left:3px solid var(--warm);background:var(--paper);padding:9px 14px;min-width:300px;font-weight:400}
+.sen:hover{border-color:var(--accent)}
+.sen .k{display:flex;justify-content:space-between;gap:12px;font:600 11px var(--mono);color:var(--muted)}
+.sen .z{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin-top:6px;font-size:13px}
+.sen .z b{font-variant-numeric:tabular-nums}
+.sbar{grid-column:1/-1;display:flex;height:5px;background:var(--line);margin-top:3px;overflow:hidden}
+.sbar i{background:var(--green)}
+.sbar i+i{background:var(--warm)}
+.pts{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--green)}
+.pts.nix{color:var(--muted);font-weight:400}
+.ptab{width:100%;border-collapse:collapse;font-size:13px}
+.ptab td,.ptab th{padding:8px 6px;border-top:1px solid var(--line);text-align:left}
+.ptab th{font-size:12px;color:var(--muted);border-top:0}
+.ptab input{width:76px;padding:6px 8px;min-height:34px;text-align:right}
+@media (max-width:640px){#top .row>.sen{order:3;width:100%;margin-left:0}}
+
 /* ---- Intro oben ---- */
 .intro{padding:24px 26px 20px}
 .kick{font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--warm)}
@@ -996,6 +1015,58 @@ function selectFilter(key, icon, label, values){
 }
 const tripOpts = () => [["", "Ohne Reise"], ...db.trips.map(t => [t.id, t.name])];
 
+/* ---------------- Statuspunkte Miles & More ----------------
+   Gerechnet wird in Code.gs des Dashboards (punkteStand_); ohne diese Antwort bleibt alles ausgeblendet. */
+let stat = null;
+const zahl = n => Number(n).toLocaleString("de-DE");
+function senBox(){
+  if (!stat) return "";
+  const line = (name, k) => {
+    const ziel = stat.ziel[k], fest = stat.geflogen[k] + stat.extra[k], plan = stat.gebucht[k];
+    const a = Math.min(100, fest / ziel * 100), b = Math.min(100 - a, plan / ziel * 100);
+    return `<span class="z"><span>${name}</span><b>${stat.fehlt[k] ? "noch " + zahl(stat.fehlt[k]) + " von " + zahl(ziel) : "erreicht: " + zahl(stat.summe[k])}</b><span class="sbar"><i style="width:${a}%"></i><i style="width:${b}%"></i></span></span>`;
+  };
+  return `<button class="sen" onclick="senDialog()" title="Grün: geflogen und weitere Points. Orange: gebucht, noch nicht geflogen."><span class="k"><span>Senator ${stat.jahr}</span><span>inkl. gebuchter Flüge</span></span>${line("Points", "p")}${line("Qualifying Points", "q")}</button>`;
+}
+function ptsLine(b){
+  const e = stat && stat.je[b.id];
+  if (!e) return "";
+  return e.p || e.q ? `<span class="pts">${zahl(e.p)} Points · ${zahl(e.q)} Qualifying Points</span>`
+    : `<span class="pts nix">Keine Statuspunkte${!e.fix && e.grund ? " · " + esc(e.grund) : ""}</span>`;
+}
+function senDialog(){
+  const flights = live().filter(b => stat.je[b.id] && stat.je[b.id].jahr === stat.jahr).sort(byStart);
+  const num = (key, id, label, value, auto) => `<input type="number" min="0" max="9999" step="1" inputmode="numeric" data-${key}="${id}" aria-label="${esc(label)}" value="${value}" placeholder="${auto}">`;
+  modal("Senator " + stat.jahr, `<p>Geflogen: <b>${zahl(stat.geflogen.p)}</b> Points, <b>${zahl(stat.geflogen.q)}</b> Qualifying Points. Gebucht: <b>${zahl(stat.gebucht.p)}</b> und <b>${zahl(stat.gebucht.q)}</b>.</p>
+    <p class="hint">Die Werte sind nach den Regeln von Miles &amp; More berechnet. Weicht die Gutschrift ab, trage die echten Zahlen ein. Ein leeres Feld bedeutet automatisch.</p>
+    <form id="senForm"><table class="ptab"><thead><tr><th>Flug</th><th>Points</th><th>Qualifying</th></tr></thead><tbody>
+    ${flights.map(b => { const e = stat.je[b.id]; return `<tr><td><b>${esc(title(b))}</b><span class="sub">${date(b.start)}${e.grund ? " · " + esc(e.grund) : ""}</span></td>
+      <td>${num("p", b.id, title(b) + " Points", e.fix ? e.p : "", e.autoP)}</td><td>${num("q", b.id, title(b) + " Qualifying Points", e.fix ? e.q : "", e.autoQ)}</td></tr>`; }).join("")}
+    <tr><td><b>Weitere Points</b><span class="sub">Kreditkarte, CO₂-Pakete, Hotels</span></td>
+      <td>${num("p", "extra", "Weitere Points", stat.extra.p || "", 0)}</td><td>${num("q", "extra", "Weitere Qualifying Points", stat.extra.q || "", 0)}</td></tr>
+    </tbody></table><div class="end"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button class="primary" id="senSave">Speichern</button></div></form>`, false);
+  $("senForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const val = (key, id) => $("senForm").querySelector(`[data-${key}="${id}"]`).value.trim();
+    const fix = {};
+    for (const b of flights) {
+      const e = stat.je[b.id], p = val("p", b.id), q = val("q", b.id);
+      if (p === "" && q === "") { if (e.fix) fix[b.id] = null; }
+      else fix[b.id] = [p === "" ? e.autoP : +p, q === "" ? e.autoQ : +q];
+    }
+    $("senSave").disabled = true;
+    try {
+      stat = await gs("saveStatusPunkte", {fix, jahr:stat.jahr, extra:[+val("p", "extra"), +val("q", "extra")]});
+      closeModal();
+      render();
+      toast("Statuspunkte gespeichert");
+    } catch (e) {
+      $("senSave").disabled = false;
+      say("Speichern hat nicht geklappt: " + (e && e.message || e));
+    }
+  };
+}
+
 /* ---------------- Rendering ---------------- */
 function go(p){ page = p; render(); }
 function reset(newTab = tab){
@@ -1020,7 +1091,7 @@ function render(){
 
   $("help").innerHTML = helpVisible() ? helpHtml() : "";
 
-  $("top").innerHTML = `<div class="row"><h1>${["Meine Buchungen", "Meine Reisen", "Kostenübersicht"][page]}</h1>${page === 2 ? "" :
+  $("top").innerHTML = `<div class="row"><h1>${["Meine Buchungen", "Meine Reisen", "Kostenübersicht"][page]}</h1>${senBox()}${page === 2 ? "" :
     `<div class="actions">${page === 0 ? `<button class="btn" title="Text einer Bestätigungsmail einfügen und übernehmen" onclick="mailBox()">${I("mail")}Aus E-Mail</button>` : ""}<button class="primary" onclick="${page ? "tripEdit()" : "edit()"}">${I("plus")}${page ? "Reise" : "Buchung"}<span class="long" style="margin-left:-4px"> hinzufügen</span></button></div>`}</div>`;
 
   drawInbox();
@@ -1134,7 +1205,7 @@ function row(b){
       <span><b title="${esc(title(b))}"><span class="nm">${esc(byDay(b.type) ? title(b) : b.from)}</span>${isStay ? "" : (round(b) ? "⇄ " : I("arrow")) + esc(b.to)}${b.notes ? `<span class="note" title="${esc(b.notes)}">${I("note")}</span>` : ""}</b>
       ${!isStay && b.legs.length > 1 ? dirs(b).map(g => `<span class="legline"><b>${esc([g[0].from, ...g.map(l => l.to)].join(" → "))}</b><br>${date(g[0].start).slice(0, -5)}, ${time(g[0].start)} – ${time(g[g.length - 1].end)} · ${esc(g.map(l => l.num).filter(Boolean).join(", "))}</span>`).join("")
         : `<span class="sub">${esc(isStay ? b.to : [(b.type === "Flug" ? b.airline : b.provider), b.num].filter(Boolean).join(" · "))}</span>`}
-      ${warns.map(w => `<span class="warnline">${I("help")}<span>${esc(w)}</span></span>`).join("")}</span>
+      ${ptsLine(b)}${warns.map(w => `<span class="warnline">${I("help")}<span>${esc(w)}</span></span>`).join("")}</span>
     </button>
     <label class="assign ${b.trip ? "" : "muted"}">${esc(tripName(b.trip))}${I("down")}<select aria-label="Reise zuordnen" onchange="assign('${id}',this.value)">${options(tripOpts(), b.trip)}</select></label>
     <div class="period">${date(b.start)}<span class="sub">${sameDay ? time(b.start) + " – " + time(b.end) : "bis " + date(b.end)}</span>${isStay && nights(b) > 0 ? `<span class="sub">${byDay(b.type) ? Math.ceil(gap(b.start, b.end) / 1440) + " Tage" : nights(b) + (nights(b) === 1 ? " Nacht" : " Nächte")} · ab ${time(b.start)} Uhr</span>` : ""}</div>
@@ -2901,6 +2972,7 @@ function dashTake(d){
   db = {...validate({version:1, trips:d.trips, bookings:d.bookings})};
   cloud.problems = d.problems || [];
   cloud.url = d.url || "";
+  stat = d.punkte || null;
   if (d.dash && $("back")) { $("back").href = d.dash; $("back").hidden = false; }
   dashItems = new Map(db.bookings.map(b => [b.id, JSON.stringify(b)]));
   dashTrips = new Map(db.trips.map(t => [t.id, t.name]));
