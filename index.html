@@ -269,6 +269,11 @@ a.btn:hover{border-color:var(--accent)}
 /* ---- Für wen (nur im Dashboard) ---- */
 .whotag{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
 .whotag.open{color:var(--orange)}
+.whobox .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 1 100%}
+.whobox .dates .field{min-width:0}
+.whobox .dates input{width:100%}
+.whobox .hint{flex:1 1 100%;margin:0}
+.whobox .planbox{flex:1 1 100%}
 .kidsbox[hidden]{display:none!important}
 .whobox .field+.kidsbox{align-self:flex-end;min-height:41px}
 .whobox{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
@@ -1029,18 +1034,34 @@ const tripOpts = () => [["", "Ohne Reise"], ...db.trips.map(t => [t.id, t.name])
    Die Angabe gilt für die ganze Reise, nur Buchungen ohne Reise haben eine eigene. */
 let people = null;
 const whoOf = b => { const t = b.trip && db.trips.find(x => x.id === b.trip); return t && t.who ? t : t ? {} : b; };
-const whoText = x => !x.who ? "" : x.who + (x.kids && people && people.einzeln.includes(x.who) ? " + Kinder" : "");
+const whoText = x => !x.who ? "" : x.who + (x.kids && people && people.einzeln.includes(x.who) ? " + Kinder" : "") + (x.plan ? ", nur geplant" : "");
+/* Stand im Kalenderblatt je Reise: {v, b, x:[[Tag, was dort steht]]} */
+let calState = {}, calShown = "";
+const shortDay = d => +d.slice(8, 10) + "." + +d.slice(5, 7) + ".";
+function calTag(x){
+  const k = people && calState[x.id];
+  if (!k || !k.x || !k.x.length) return "";
+  const spans = [];
+  for (const [d, was] of k.x) {
+    const last = spans[spans.length - 1];
+    if (last && addMin(last.b + "T00:00", 1440).slice(0, 10) === d) { last.b = d; if (!last.was.includes(was)) last.was.push(was); }
+    else spans.push({a:d, b:d, was:[was]});
+  }
+  return `<span class="whotag open">Im Kalender belegt: ${spans.map(s => esc((s.a === s.b ? shortDay(s.a) : shortDay(s.a) + "–" + shortDay(s.b)) + " (" + s.was.join(", ") + ")")).join("; ")}</span>`;
+}
 function whoTag(x){
   if (!people) return "";
   return x.who ? `<span class="whotag">Für ${esc(whoText(x))}</span>` : `<span class="whotag open">Für wen? Noch offen</span>`;
 }
-function whoFields(x){
+function whoFields(x, isTrip = false){
   const names = [people.alle, ...people.einzeln];
   if (x.who && !names.includes(x.who)) names.push(x.who);
   return `<div class="whobox"><label class="field">Für wen<select name="who" onchange="this.closest('.whobox').querySelector('.kidsbox').hidden=!people.einzeln.includes(this.value)">${options([["", "Noch offen"], ...names.map(n => [n, n])], x.who || "")}</select></label>
-    <label class="check kidsbox" ${people.einzeln.includes(x.who) ? "" : "hidden"} style="display:flex;gap:8px"><input type="checkbox" name="kids" ${x.kids ? "checked" : ""}>plus Kinder</label></div>`;
+    <label class="check kidsbox" ${people.einzeln.includes(x.who) ? "" : "hidden"} style="display:flex;gap:8px"><input type="checkbox" name="kids" ${x.kids ? "checked" : ""}>plus Kinder</label>
+    ${isTrip ? `<div class="dates"><label class="field">Von<input type="date" name="von" value="${esc(x.von || "")}"></label><label class="field">Bis<input type="date" name="bis" value="${esc(x.bis || "")}"></label></div><p class="hint">Leer lassen, dann gilt der Zeitraum der Buchungen.</p>` : ""}
+    <label class="check planbox" style="display:flex;gap:8px"><input type="checkbox" name="plan" ${x.plan ? "checked" : ""}>nur geplant</label></div>`;
 }
-const whoRead = form => people && form.who ? {who:form.who.value, kids:form.kids.checked && people.einzeln.includes(form.who.value)} : {};
+const whoRead = form => people && form.who ? {who:form.who.value, kids:form.kids.checked && people.einzeln.includes(form.who.value), plan:form.plan.checked, ...(form.von ? {von:form.von.value, bis:form.bis.value} : {})} : {};
 /* im Buchungsformular: gehört die Buchung zu einer Reise, gilt deren Angabe */
 function whoBox(){
   const box = $("whoBox");
@@ -1142,7 +1163,8 @@ function render(){
   if (page === 1) {
     const detail = trip => {
       const items = all.filter(b => b.trip === trip.id && ![1, 2].includes(state(b))).sort(byStart);
-      return items.length ? {a:items[0].start, z:items.reduce((m, b) => b.end > m ? b.end : m, ""), n:items.length} : null;
+      const a = trip.von ? trip.von + "T00:00" : items.length ? items[0].start : "", z = trip.bis ? trip.bis + "T23:59" : items.reduce((m, b) => b.end > m ? b.end : m, "");
+      return a && z ? {a, z, n:items.length} : null;
     };
     const rows = db.trips.map(t => ({t, d:detail(t)})).sort((x, y) => {
       const bucket = r => r.d ? (new Date(r.d.z + "Z") < new Date() ? 2 : 0) : 1;
@@ -1150,7 +1172,7 @@ function render(){
         || x.t.name.localeCompare(y.t.name, "de");
     });
     $("trips").innerHTML = rows.map(({t, d}) => `<div class="tripcard row">
-        <div><h3>${I("bag")} ${esc(t.name)}</h3><p>${d ? date(d.a) + " – " + date(d.z) : "Noch keine aktiven Buchungen"}</p>${whoTag(t)}
+        <div><h3>${I("bag")} ${esc(t.name)}</h3><p>${d ? date(d.a) + " – " + date(d.z) : "Noch keine aktiven Buchungen"}</p>${whoTag(t)}${calTag(t)}
         <p class="muted">${totals(all.filter(b => b.trip === t.id))}</p></div>
         <div class="actions">
           <button class="btn" onclick="showTrip('${t.id}')">Verlauf</button>
@@ -1241,7 +1263,7 @@ function row(b){
       <span><b title="${esc(title(b))}"><span class="nm">${esc(byDay(b.type) ? title(b) : b.from)}</span>${isStay ? "" : (round(b) ? "⇄ " : I("arrow")) + esc(b.to)}${b.notes ? `<span class="note" title="${esc(b.notes)}">${I("note")}</span>` : ""}</b>
       ${!isStay && b.legs.length > 1 ? dirs(b).map(g => `<span class="legline"><b>${esc([g[0].from, ...g.map(l => l.to)].join(" → "))}</b><br>${date(g[0].start).slice(0, -5)}, ${time(g[0].start)} – ${time(g[g.length - 1].end)} · ${esc(g.map(l => l.num).filter(Boolean).join(", "))}</span>`).join("")
         : `<span class="sub">${esc(isStay ? b.to : [(b.type === "Flug" ? b.airline : b.provider), b.num].filter(Boolean).join(" · "))}</span>`}
-      ${people ? whoTag(whoOf(b)) : ""}${ptsLine(b)}${warns.map(w => `<span class="warnline">${I("help")}<span>${esc(w)}</span></span>`).join("")}</span>
+      ${people ? whoTag(whoOf(b)) : ""}${b.trip ? "" : calTag(b)}${ptsLine(b)}${warns.map(w => `<span class="warnline">${I("help")}<span>${esc(w)}</span></span>`).join("")}</span>
     </button>
     <label class="assign ${b.trip ? "" : "muted"}">${esc(tripName(b.trip))}${I("down")}<select aria-label="Reise zuordnen" onchange="assign('${id}',this.value)">${options(tripOpts(), b.trip)}</select></label>
     <div class="period">${date(b.start)}<span class="sub">${sameDay ? time(b.start) + " – " + time(b.end) : "bis " + date(b.end)}</span>${isStay && nights(b) > 0 ? `<span class="sub">${byDay(b.type) ? Math.ceil(gap(b.start, b.end) / 1440) + " Tage" : nights(b) + (nights(b) === 1 ? " Nacht" : " Nächte")} · ab ${time(b.start)} Uhr</span>` : ""}</div>
@@ -1289,16 +1311,18 @@ function removeBooking(id){
 function tripEdit(id = "", keepOpen = false){
   const trip = db.trips.find(t => t.id === id);
   modal(trip ? (people ? "Reise bearbeiten" : "Reise umbenennen") : "Reise anlegen",
-    `<form id="tripForm"><label class="field">Reisename<input required maxlength="100" name="tripname" autofocus value="${esc(trip?.name)}" placeholder="z. B. Bangkok über Vilnius"></label>${people ? whoFields(trip || {}) : ""}<div class="end"><button class="primary">Speichern</button></div></form>`,
+    `<form id="tripForm"><label class="field">Reisename<input required maxlength="100" name="tripname" autofocus value="${esc(trip?.name)}" placeholder="z. B. Bangkok über Vilnius"></label>${people ? whoFields(trip || {}, true) : ""}<div class="end"><button class="primary">Speichern</button></div></form>`,
     true, "promptBox");
   $("tripForm").onsubmit = ev => {
     ev.preventDefault();
     const name = ev.target.tripname.value.trim();
     if (!name) return;
+    const when = whoRead(ev.target);
+    if (when.von && when.bis && when.bis < when.von) return void say("Das Bis-Datum muss nach dem Von-Datum liegen.");
     let target = db.trips.find(t => t.id === id);
     if (target) target.name = name;
     else { target = {id:uid(), name}; db.trips.push(target); }
-    Object.assign(target, whoRead(ev.target));
+    Object.assign(target, when);
     $("promptBox").close();
     save();
     if (keepOpen && $("f-trip")) { $("f-trip").innerHTML = options(tripOpts(), target.id); whoBox(); }
@@ -1522,7 +1546,7 @@ async function submitBooking(ev){
 
   b.id = previous?.id || uid();
   b.points = !!b.points;
-  if (people) Object.assign(b, {who:"", kids:false}, whoRead(ev.target));
+  if (people) Object.assign(b, {who:"", kids:false, plan:false, von:"", bis:""}, whoRead(ev.target));
   b.price = Number(b.price);
   b.currency = b.currency.toUpperCase();
   b.exported = !!previous?.exported;
@@ -3007,7 +3031,7 @@ const googleStore = {
 const home = inClaude ? window.claude : {use:async name => name === "db" ? googleStore : name === "user" ? {id:async () => (await gs("rpHello")).id} : null};
 /* ---- Dashboard: gleiche Schnittstelle wie bisher, die Tabelle ist die Wahrheit ---- */
 let dashItems = new Map(), dashTrips = new Map();
-const tripSig = t => JSON.stringify([t.name, t.who || "", !!t.kids]);
+const tripSig = t => JSON.stringify([t.name, t.who || "", !!t.kids, t.von || "", t.bis || "", !!t.plan]);
 const showProblems = () => modal("Zeilen in der Tabelle prüfen", `<p class="muted">Diese Zeilen im Reiter „Reisen“ sind unvollständig. Sie bleiben unverändert erhalten, erscheinen hier aber erst, wenn sie ergänzt sind.</p><ul>${cloud.problems.map(p => `<li>${esc(p)}</li>`).join("")}</ul><p><a target="_blank" rel="noopener" href="${esc(cloud.url)}">Tabelle öffnen</a></p>`);
 function dashTake(d){
   db = {...validate({version:1, trips:d.trips, bookings:d.bookings})};
@@ -3015,6 +3039,9 @@ function dashTake(d){
   cloud.url = d.url || "";
   stat = d.punkte || null;
   people = d.personen || null;
+  calState = d.kalender || {};
+  if (d.kalenderFehler && d.kalenderFehler !== calShown) say("Die Reise ist gespeichert, aber der Kalender im Familienplaner wurde nicht aktualisiert: " + d.kalenderFehler + " Beim nächsten Speichern wird es erneut versucht.");
+  calShown = d.kalenderFehler || "";
   if (d.dash && $("back")) { $("back").href = d.dash; $("back").hidden = false; }
   dashItems = new Map(db.bookings.map(b => [b.id, JSON.stringify(b)]));
   dashTrips = new Map(db.trips.map(t => [t.id, tripSig(t)]));
